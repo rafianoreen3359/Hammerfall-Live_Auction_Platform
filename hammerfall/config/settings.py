@@ -51,14 +51,32 @@ TEMPLATES = [{
         "auctions.views.site_context",
     ]},
 }]
-DATABASES = {"default": {
-    "ENGINE": "django.db.backends.postgresql",
-    "NAME": env("DB_NAME", "hammerfall"),
-    "USER": env("DB_USER", "hammerfall"),
-    "PASSWORD": env("DB_PASSWORD", "hammerfall"),
-    "HOST": env("DB_HOST", "127.0.0.1"),
-    "PORT": env("DB_PORT", "5432"),
-}}
+
+DATABASE_URL = env("postgresql://neondb_owner:npg_mUu3phSnR5ag@ep-purple-forest-bn2niiar-pooler.c-10.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require")
+
+if DATABASE_URL:
+    import dj_database_url
+
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=postgresql://neondb_owner:npg_mUu3phSnR5ag@ep-purple-forest-bn2niiar-pooler.c-10.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require,
+            conn_max_age=0,
+            ssl_require=True,
+        )
+    }
+else:
+    # Local PostgreSQL for development
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env("DB_NAME", "hammerfall"),
+            "USER": env("DB_USER", "hammerfall"),
+            "PASSWORD": env("DB_PASSWORD", "hammerfall"),
+            "HOST": env("DB_HOST", "127.0.0.1"),
+            "PORT": env("DB_PORT", "5432"),
+        }
+    }
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{n}"} for n in
