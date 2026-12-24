@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ auction.title }}{% endblock %}
+{% block content %}
+<div class="detail">
+  <section>
+    <div class="pic" {% if auction.image %}style="background-image:url('{{ auction.image.url }}')"{% endif %}>{% if not auction.image %}{{ auction.get_category_display }}{% endif %}</div>
+    <h1 style="margin-top:1.25rem">{{ auction.title }}</h1>
+    <p class="time">Lot {{ auction.pk }}, sold by {{ auction.seller.username }}</p>
+    <p>{{ auction.description|linebreaksbr }}</p>
+    <div id="owner" hidden><a class="btn ghost" href="/auctions/{{ auction.pk }}/edit/">Edit listing</a>
+      <button class="btn ghost" id="delete">Delete listing</button></div>
+  </section>
+  <aside class="board">
+    <div class="row"><strong id="timer" class="time">Connecting</strong><span id="link" class="time"></span></div>
+    <p id="label">Current bid</p>
+    <p><span class="price" id="price" aria-live="polite">...</span></p>
+    <p id="leader" class="time"></p>
+    <form id="bid" data-auth="in">
+      <input id="amount" type="number" step="0.01" min="1" required aria-label="Your bid in rupees">
+      <button class="btn">Place bid</button>
+    </form>
+    <p data-auth="out"><a class="btn" href="/login/?next=/auctions/{{ auction.pk }}/">Log in to bid</a></p>
+    <h2>Bid history</h2>
+    <ul class="history" id="history"></ul>
+  </aside>
+</div>
+{{ auction.seller.username|json_script:"seller" }}
+{% endblock %}
+{% block script %}<script>
+const ID = {{ auction.pk }}, seller = JSON.parse($("#seller").textContent), start = {{ auction.starting_price|stringformat:"s" }};
+const me = tokens.get("username");
+let state, retryDelay = 1000;
+$("#owner").hidden = me !== seller;
+
+function render() {
+  if (!state) return;
+  const t = timing(state.start_time, state.end_time);
+  const ended = t.status === "ended" || state.status === "ended";
+  $("#timer").textContent = ended ? "Ended" : t.text;
+  $("#timer").classList.toggle("urgent", !ended && !!t.urgent);
+  $("#label").textContent = state.current_price ? (ended ? "Winning bid" : "Current bid") : "Starting price";
+  $("#price").textContent = money(state.current_price ?? start);
+  const who = state.highest_bidder;
+  $("#leader").textContent = !who ? (ended ? "Closed with no bids." : "No bids yet.")
+    : who === me ? (ended ? "You won this auction." : "You are the highest bidder.")
+    : `${who} ${ended ? "won" : "is leading"}.`;
+  const open = t.status === "live" && !ended && me !== seller;
+  $("#bid button").disabled = $("#amount").disabled = !open;
+  $("#amount").placeholder = "Over " + money(state.current_price ?? start - 1);
+}
+
+async function history() {
+  const bids = await api(`/api/auctions/${ID}/bids/`);
+  $("#history").innerHTML = bids.map((b) => `<li><span>${esc(b.bidder)}</span><strong>${money(b.amount)}</strong></li>`).join("")
+    || "<li>Be the first to bid.</li>";
+}
+
+function connect() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/auctions/${ID}/`);
+  ws.onopen = () => { retryDelay = 1000; $("#link").textContent = "Live"; };
+  ws.onmessage = ({ data }) => {
+    const msg = JSON.parse(data);
+    clockOffset = Date.parse(msg.server_time) - Date.now();
+    // messages can arrive out of order: never go back to an older price
+    if (state && msg.type === "bid" && msg.bid_count < state.bid_count) return;
+    state = msg;
+    render();
+    history();
+  };
+  ws.onclose = () => {
+    $("#link").textContent = "Reconnecting";
+    setTimeout(connect, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 15000);
+  };
+}
+
+$("#bid").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  $("#bid button").disabled = true;
+  try {
+    await api(`/api/auctions/${ID}/bid/`, { method: "POST", body: { amount: $("#amount").value } });
+    $("#amount").value = "";
+    toast("Bid placed");
+  } catch (e) { toast(e.message); }
+  render();
+});
+$("#delete").addEventListener("click", async (event) => {
+  const button = event.target;
+  if (button.dataset.sure !== "1") { button.dataset.sure = "1"; button.textContent = "Press again to delete"; return; }
+  try { await api(`/api/auctions/${ID}/`, { method: "DELETE" }); location.href = "/dashboard/"; }
+  catch (e) { toast(e.message); }
+});
+connect();
+setInterval(render, 1000);
+</script>{% endblock %}

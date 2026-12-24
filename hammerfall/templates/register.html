@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<form id="form" class="narrow">
+  <h1>Create account</h1>
+  <label>Username<input name="username" autocomplete="username" required></label>
+  <label>Email (for outbid and winner alerts)<input name="email" type="email" autocomplete="email" required></label>
+  <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+  <button class="btn">Create account</button>
+</form>
+{% endblock %}
+{% block script %}<script>
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  try {
+    tokens.clear();
+    await api("/api/auth/register/", { method: "POST", body });
+    tokens.set({ ...(await api("/api/auth/token/", { method: "POST", body })), username: body.username });
+    location.href = "/";
+  } catch (error) { toast(error.message); }
+});
+</script>{% endblock %}

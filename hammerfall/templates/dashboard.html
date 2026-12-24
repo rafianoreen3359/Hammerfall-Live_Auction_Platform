@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<h1 id="hello">My account</h1>
+<div class="tabs">
+  <button class="btn ghost" data-mine="bidding" aria-pressed="true">My bids</button>
+  <button class="btn ghost" data-mine="selling" aria-pressed="false">My listings</button>
+  <button class="btn ghost" data-mine="won" aria-pressed="false">Won</button>
+</div>
+<div class="grid" id="list"></div>
+<form id="profile" class="narrow" style="margin-top:3rem">
+  <h2>Profile</h2>
+  <label>City<input name="city" maxlength="80"></label>
+  <label>About you<textarea name="bio" maxlength="300" rows="3"></textarea></label>
+  <button class="btn">Save profile</button>
+</form>
+{% endblock %}
+{% block script %}<script>
+if (!tokens.get("access")) location.href = "/login/?next=/dashboard/";
+async function show(mine) {
+  document.querySelectorAll("[data-mine]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mine === mine));
+  const empty = { bidding: "You have not bid yet.", selling: "You have no listings yet.", won: "Nothing won yet." };
+  const data = await api("/api/auctions/?ordering=-created_at&mine=" + mine);
+  $("#list").innerHTML = data.results.map(card).join("") || `<p class="empty">${empty[mine]} <a href="/">Browse auctions</a></p>`;
+  tick();
+}
+document.querySelectorAll("[data-mine]").forEach((b) => b.addEventListener("click", () => show(b.dataset.mine)));
+api("/api/profile/").then((p) => {
+  $("#hello").textContent = "Hello, " + p.username;
+  $("#profile").elements.city.value = p.city;
+  $("#profile").elements.bio.value = p.bio;
+  show("bidding");
+}).catch(() => (location.href = "/login/?next=/dashboard/"));
+$("#profile").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { await api("/api/profile/", { method: "PATCH", body: Object.fromEntries(new FormData(e.target)) }); toast("Profile saved"); }
+  catch (error) { toast(error.message); }
+});
+</script>{% endblock %}

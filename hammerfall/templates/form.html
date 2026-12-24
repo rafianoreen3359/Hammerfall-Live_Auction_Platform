@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{% if auction_id %}Edit listing{% else %}Sell an item{% endif %}{% endblock %}
+{% block content %}
+<form id="form" class="narrow">
+  <h1>{% if auction_id %}Edit listing{% else %}Sell an item{% endif %}</h1>
+  <label>Title<input name="title" maxlength="120" required></label>
+  <label>Description<textarea name="description" rows="5" maxlength="4000" required></textarea></label>
+  <div class="two">
+    <label>Category<select name="category">{% for value, label in categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>Starting price (Rs)<input name="starting_price" type="number" min="1" step="0.01" required></label>
+    <label>Starts<input name="start_time" type="datetime-local" required></label>
+    <label>Ends (within 7 days)<input name="end_time" type="datetime-local" required></label>
+  </div>
+  <label>Photo (optional, under 3 MB)<input name="image" type="file" accept="image/*"></label>
+  <button class="btn">{% if auction_id %}Save changes{% else %}Publish listing{% endif %}</button>
+</form>
+{% endblock %}
+{% block script %}<script>
+const ID = "{{ auction_id }}", form = $("#form");
+if (!tokens.get("access")) location.href = "/login/?next=" + location.pathname;
+const local = (date) => new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+if (ID) {
+  api(`/api/auctions/${ID}/`).then((a) => {
+    for (const k of ["title", "description", "category", "starting_price"]) form.elements[k].value = a[k];
+    for (const k of ["start_time", "end_time"]) form.elements[k].value = local(new Date(a[k]));
+  }).catch((e) => toast(e.message));
+} else {
+  form.elements.start_time.value = local(new Date());
+  form.elements.end_time.value = local(new Date(Date.now() + 86400000));
+}
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = new FormData(form);
+  for (const k of ["start_time", "end_time"]) body.set(k, new Date(body.get(k)).toISOString());
+  if (!body.get("image").size) body.delete("image");
+  try {
+    const a = await api(ID ? `/api/auctions/${ID}/` : "/api/auctions/", { method: ID ? "PATCH" : "POST", body });
+    location.href = `/auctions/${a.id}/`;
+  } catch (error) { toast(error.message); }
+});
+</script>{% endblock %}

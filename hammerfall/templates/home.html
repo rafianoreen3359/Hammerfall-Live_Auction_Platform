@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Bid before the hammer falls</h1>
+<p class="time">Prices and countdowns are live. The highest bid when time runs out wins.</p>
+<div class="filters">
+  <input id="search" type="search" placeholder="Search items" aria-label="Search items">
+  <select id="category" aria-label="Category"><option value="">All categories</option>
+    {% for value, label in categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+  <select id="status" aria-label="Status"><option value="live">Live now</option><option value="upcoming">Upcoming</option>
+    <option value="ended">Ended</option><option value="">All</option></select>
+</div>
+<div class="grid" id="list" aria-live="polite"></div>
+<p><button class="btn ghost" id="more" hidden>Show more</button></p>
+{% endblock %}
+{% block script %}<script>
+let next = null, request = 0;
+async function load(url) {
+  const id = ++request;
+  const query = new URLSearchParams({ search: $("#search").value, category: $("#category").value, status: $("#status").value });
+  try {
+    const data = await api(url || "/api/auctions/?" + query);
+    if (id !== request) return; // a newer filter change won
+    const html = data.results.map(card).join("") || '<p class="empty">No auctions match. Try another status or category.</p>';
+    if (url) $("#list").insertAdjacentHTML("beforeend", html); else $("#list").innerHTML = html;
+    next = data.next;
+    $("#more").hidden = !next;
+    tick();
+  } catch (e) { toast(e.message); }
+}
+let wait;
+$("#search").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(load, 300); });
+["#category", "#status"].forEach((s) => $(s).addEventListener("change", () => load()));
+$("#more").addEventListener("click", () => load(next));
+load();
+setInterval(() => { if (!document.hidden && $("#list").children.length <= 12) load(); }, 20000);
+</script>{% endblock %}

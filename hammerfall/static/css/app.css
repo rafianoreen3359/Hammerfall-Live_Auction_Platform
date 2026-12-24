@@ -1,0 +1,48 @@
+:root{--ink:#101a33;--muted:#5a6480;--bg:#f3f5fa;--card:#fff;--line:#d9deeb;--blue:#2740d8;--tag:#ffc933;--tag-ink:#1d1600;--red:#c81e3a;--display:"Bricolage Grotesque",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--ink:#eaeefb;--muted:#a3adca;--bg:#0c1326;--card:#141d36;--line:#2a3558;--blue:#8c9cff;--red:#ff6b81;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif}
+a{color:var(--blue)}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0 0 .5rem;letter-spacing:-.015em;overflow-wrap:anywhere}
+h1{font-size:clamp(2rem,5vw,3.4rem)}
+.wrap{width:min(1140px,100% - 2rem);margin-inline:auto}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+header .wrap{display:flex;align-items:center;gap:1rem;padding:.8rem 0;flex-wrap:wrap}
+.brand{font:800 1.4rem var(--display);color:var(--ink);text-decoration:none;margin-right:auto}
+nav{display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none}
+main{padding:2rem 0 4rem;min-height:70vh}
+footer{border-top:1px solid var(--line);padding:1.5rem 0;color:var(--muted)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{display:inline-block;background:#2740d8;color:#fff!important;border:0;border-radius:8px;padding:.7rem 1.2rem;font:600 1rem inherit;font-family:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink)!important;border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.65rem .75rem}
+label{display:block;font-weight:600;margin:0 0 .9rem}
+label input,label select,label textarea{display:block;margin-top:.3rem;font-weight:400}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.75rem;margin:1.5rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:1.5rem 1.25rem}
+.lot{color:var(--ink);text-decoration:none;display:flex;flex-direction:column;gap:.5rem}
+.pic{aspect-ratio:4/3;border-radius:12px;background:#1c2a55 center/cover;color:#c9d2ff;display:grid;place-items:center;font:700 1.3rem var(--display)}
+.lot h3{font-size:1.1rem;margin:0}
+.lot:hover h3{text-decoration:underline}
+.row{display:flex;justify-content:space-between;gap:.75rem;align-items:center;flex-wrap:wrap}
+.price{display:inline-block;background:var(--tag);color:var(--tag-ink);font:800 1.15rem var(--display);padding:.15rem .7rem .15rem 1.5rem;border-radius:4px 10px 10px 4px;position:relative;font-variant-numeric:tabular-nums}
+.price::before{content:"";position:absolute;left:.55rem;top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--bg)}
+.time{color:var(--muted);font-variant-numeric:tabular-nums}
+.time.urgent{color:var(--red);font-weight:700}
+.detail{display:grid;grid-template-columns:1.25fr 1fr;gap:2.5rem;align-items:start}
+.board{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:1.5rem;position:sticky;top:1rem}
+.board .price{font-size:clamp(2rem,6vw,3rem);padding:.3rem 1.2rem .3rem 2.4rem}
+.board .price::before{left:1rem;background:var(--card)}
+.board form{display:flex;gap:.5rem;margin:1rem 0}
+.history{list-style:none;padding:0}
+.history li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:.5rem 0}
+.narrow{max-width:520px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.5rem 0}
+.tabs [aria-pressed="true"]{background:var(--ink);color:var(--bg)!important}
+.empty{color:var(--muted);grid-column:1/-1}
+#toast{position:fixed;bottom:1rem;left:50%;translate:-50% 0;background:var(--ink);color:var(--bg);padding:.8rem 1.2rem;border-radius:8px;width:max-content;max-width:calc(100% - 2rem);z-index:5}
+[hidden]{display:none!important}
+@media (max-width:760px){.detail,.two,.filters{grid-template-columns:1fr}.board{position:static}.board form{flex-direction:column}}
